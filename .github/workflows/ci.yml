@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Headless OpenCV is enough for the tests; no camera, microphone or display needed.
+      - run: pip install opencv-python-headless numpy pytest ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q

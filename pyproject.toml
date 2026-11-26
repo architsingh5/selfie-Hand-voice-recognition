@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "selfie-cam"
+version = "2.0.0"
+description = "Hands-free selfie camera: show an open palm or say 'photo' to take a picture."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Archit Singh" },
+    { name = "Abhishek Jajoo" },
+]
+dependencies = [
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "mediapipe>=0.10.14",
+    "playsound3>=2.0",
+]
+
+[project.optional-dependencies]
+voice = ["SpeechRecognition>=3.10", "PyAudio>=0.2.14"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+selfie-cam = "selfie_cam.cli:main"
+
+[tool.setuptools]
+packages = ["selfie_cam"]
+
+[tool.setuptools.package-data]
+selfie_cam = ["assets/*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

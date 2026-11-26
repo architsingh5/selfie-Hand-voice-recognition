@@ -1,0 +1,9 @@
+# Core: camera, palm detection, shutter sound
+opencv-python>=4.8
+numpy>=1.24
+mediapipe>=0.10.14
+playsound3>=2.0
+
+# Voice commands (optional; the app runs palm-only without them)
+SpeechRecognition>=3.10
+PyAudio>=0.2.14
