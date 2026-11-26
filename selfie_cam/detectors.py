@@ -124,7 +124,7 @@ class MediaPipePalmDetector:
 
         height, width = frame_bgr.shape[:2]
         boxes = []
-        for gestures, landmarks in zip(result.gestures, result.hand_landmarks):
+        for gestures, landmarks in zip(result.gestures, result.hand_landmarks, strict=False):
             if not gestures:
                 continue
             top = gestures[0]

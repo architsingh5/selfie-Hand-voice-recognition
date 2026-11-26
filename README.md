@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/architsingh5/selfie-Hand-voice-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/architsingh5/selfie-Hand-voice-recognition/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![OpenCV](https://img.shields.io/badge/OpenCV-4.8%2B-green)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-gesture%20recognizer-orange)
 
@@ -48,7 +48,7 @@ flowchart LR
 
 ## Installation
 
-You need Python 3.9 or newer and a webcam. A microphone and an internet connection are only needed for voice commands.
+You need Python 3.11 or newer and a webcam. A microphone and an internet connection are only needed for voice commands.
 
 ```bash
 git clone https://github.com/architsingh5/selfie-Hand-voice-recognition.git
