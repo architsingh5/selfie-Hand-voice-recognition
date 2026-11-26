@@ -115,6 +115,7 @@ python -m selfie_cam --countdown 5 --output photos --no-voice
 | Voice commands don't work | Check that PyAudio is installed and your microphone is allowed for the terminal. Voice needs an internet connection. The terminal prints `Heard: ...` for everything it understood. |
 | Palm not detected | Face your palm to the camera with fingers spread, in good light. |
 | Model download fails | Download [gesture_recognizer.task](https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task) yourself and pass `--model path/to/file`, or use `--detector haar`. |
+| `This OpenCV build has no Haar cascade support` | OpenCV 5 moved this into the contrib build: `pip uninstall opencv-python` then `pip install opencv-contrib-python`. |
 | No shutter sound | Install `playsound3`. On Linux it also needs an audio player such as `gstreamer` or `ffmpeg`. |
 
 ## Project structure

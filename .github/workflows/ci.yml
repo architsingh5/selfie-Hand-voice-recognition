@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
-      # Headless OpenCV is enough for the tests; no camera, microphone or display needed.
-      - run: pip install opencv-python-headless numpy pytest ruff
+      # Headless OpenCV (contrib build, which has the Haar cascade in OpenCV 5) is enough for the tests; no camera, microphone or display needed.
+      - run: pip install opencv-contrib-python-headless numpy pytest ruff
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q

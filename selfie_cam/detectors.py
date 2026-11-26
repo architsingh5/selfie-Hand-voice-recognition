@@ -57,6 +57,12 @@ class HaarPalmDetector:
     def __init__(
         self, cascade_path: Path = HAAR_CASCADE, scale_factor: float = 1.3, min_neighbors: int = 5
     ) -> None:
+        if not hasattr(cv2, "CascadeClassifier"):
+            # OpenCV 5 moved Haar cascades out of the main opencv-python package.
+            raise RuntimeError(
+                "This OpenCV build has no Haar cascade support. "
+                "Install it with: pip install opencv-contrib-python"
+            )
         self._cascade = cv2.CascadeClassifier(str(cascade_path))
         if self._cascade.empty():
             raise RuntimeError(f"Could not load Haar cascade from {cascade_path}")
