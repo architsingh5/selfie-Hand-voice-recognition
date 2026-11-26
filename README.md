@@ -1,41 +1,82 @@
 # Selfie with Hand or Voice Recognition
 
-A hands-free selfie camera. Show an **open palm** to the webcam or **say "photo"** and it counts down 3 seconds and takes a picture, with a shutter sound.
+[![CI](https://github.com/architsingh5/selfie-Hand-voice-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/architsingh5/selfie-Hand-voice-recognition/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.8%2B-green)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-gesture%20recognizer-orange)
 
-Originally built as a college minor project; version 2 is a refactor with a more accurate hand detector.
+**A hands-free selfie camera for your webcam.** Show an open palm or say *"photo"*, and it counts down from 3 and takes the picture, with a shutter sound. You never have to touch the keyboard or a capture button.
+
+## Why
+
+Phones let you take a selfie by showing your palm or saying "cheese", which helps when you can't reach the shutter button. This project brings the same idea to a laptop or desktop webcam with Python, OpenCV and speech recognition.
+
+It started as a college minor project. Version 2 is a full refactor with a much more accurate hand detector, bug fixes and tests.
 
 ## Features
 
-- **Open-palm trigger** using Google's [MediaPipe gesture recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer). It only fires on an open palm, not on a fist or a face. The original Haar cascade is still available with `--detector haar`.
-- **Voice trigger**: say *photo*, *picture*, *selfie*, *smile*, *cheese*, *capture*, *click* or *shoot*.
-- **Space bar** to take a photo manually.
-- On-screen countdown, a flash, and a shutter sound that doesn't freeze the preview.
-- Photos are saved clean, without the detection box or countdown drawn on them, to `captures/img1.png`, `captures/img2.png`, …
-- Runs without voice or sound if those packages or a microphone are missing.
+| | |
+| --- | --- |
+| ✋ **Open-palm trigger** | Uses Google's [MediaPipe gesture recognizer](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer). It reacts only to an open palm, not to a fist, a face or the background. |
+| 🎙️ **Voice trigger** | Say *photo*, *picture*, *selfie*, *smile*, *cheese*, *capture*, *click* or *shoot*. |
+| ⌨️ **Manual trigger** | Press **Space** to take a photo. |
+| ⏱️ **Countdown** | A large 3-2-1 countdown on screen, then a flash and a shutter sound. |
+| 🖼️ **Clean photos** | Photos are saved without the detection box or countdown drawn on them. |
+| 🛡️ **No accidental bursts** | A palm must be seen in 3 frames in a row, and holding it up takes only one photo. |
+| 🔌 **Works with what you have** | No microphone or voice packages? It runs palm-only. MediaPipe unavailable? It falls back to the original Haar cascade. |
+
+## How it works
+
+```mermaid
+flowchart LR
+    Cam[Webcam frame] --> Mirror[Mirror]
+    Mirror --> Det[Palm detector<br/>MediaPipe or Haar]
+    Mic[Microphone] --> STT[Google speech<br/>recognition]
+    STT --> KW{Keyword?}
+    Det --> Palm{Open palm<br/>3 frames in a row?}
+    Key[Space key] --> CD
+    Palm -- yes --> CD[3 s countdown]
+    KW -- yes --> CD
+    CD --> Save[Save photo + shutter sound]
+```
+
+- The **camera loop** (`app.py`) reads frames, runs the palm detector, and draws the on-screen overlay.
+- The **voice listener** (`voice.py`) runs in a background thread. It sends short audio clips to Google's free speech API and raises a flag when it hears a keyword.
+- The **countdown** (`countdown.py`) is a small state machine (idle, counting, cooldown) so triggers that arrive mid-countdown are ignored.
+- Photos are numbered `img1.png`, `img2.png`, … in the `captures/` folder.
 
 ## Installation
 
-Python 3.9 or newer.
+You need Python 3.9 or newer and a webcam. A microphone and an internet connection are only needed for voice commands.
 
 ```bash
+git clone https://github.com/architsingh5/selfie-Hand-voice-recognition.git
+cd selfie-Hand-voice-recognition
 pip install -r requirements.txt
 ```
 
-Or install it as a command:
+The hand model (about 8 MB) downloads automatically on first run and is cached in `~/.cache/selfie-cam/`.
+
+**PyAudio** (microphone access) has prebuilt wheels for Windows and macOS. On other systems, install PortAudio first:
+
+```bash
+sudo apt install portaudio19-dev   # Debian / Ubuntu
+brew install portaudio             # macOS with Homebrew, if pip fails
+```
+
+To install it as a `selfie-cam` command instead:
 
 ```bash
 pip install -e ".[voice]"
 ```
-
-PyAudio (for the microphone) now has prebuilt wheels on PyPI for Windows and macOS. On Linux, install PortAudio first, e.g. `sudo apt install portaudio19-dev`. On macOS with Homebrew, you may need `brew install portaudio`.
-
-The hand model (~8 MB) is downloaded automatically the first time you run the app and cached in `~/.cache/selfie-cam/`.
 
 ## Usage
 
 ```bash
 python -m selfie_cam
 ```
+
+Show your open palm, say *"photo"*, or press **Space**. Press **Esc** or **Q** to quit.
 
 The original scripts still work:
 
@@ -44,36 +85,52 @@ python handvoice.py   # palm + voice
 python handonly.py    # palm only
 ```
 
-Press **Esc** or **Q** to quit.
-
 ### Options
 
 | Option | Description |
 | --- | --- |
-| `--camera N` | Camera index (try `1`, `2` or `-1` if `0` doesn't work) |
+| `--camera N` | Camera index. Try `1`, `2` or `-1` if `0` doesn't work |
 | `--output DIR` | Folder to save photos in (default `captures`) |
 | `--detector {mediapipe,haar}` | Palm detector (default `mediapipe`) |
+| `--model PATH` | Use a local `gesture_recognizer.task` file instead of downloading |
 | `--countdown SECONDS` | Countdown length (default `3`) |
 | `--no-voice` | Disable voice commands |
-| `--language CODE` | Speech recognition language (default `en-IN`) |
+| `--language CODE` | Speech language, e.g. `en-US`, `hi-IN` (default `en-IN`) |
 | `--no-sound` | Disable the shutter sound |
 | `--no-mirror` | Don't mirror the preview and photos |
+| `-v`, `--verbose` | Show debug output |
 
-Voice recognition uses Google's free web speech API, so it needs an internet connection.
+Example: a 5-second countdown, saving to a `photos` folder, with no voice:
+
+```bash
+python -m selfie_cam --countdown 5 --output photos --no-voice
+```
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `Could not open camera 0` | Another app may be using the webcam, or try `--camera 1`. On macOS, allow camera access for your terminal in System Settings → Privacy & Security. |
+| Voice commands don't work | Check that PyAudio is installed and your microphone is allowed for the terminal. Voice needs an internet connection. The terminal prints `Heard: ...` for everything it understood. |
+| Palm not detected | Face your palm to the camera with fingers spread, in good light. |
+| Model download fails | Download [gesture_recognizer.task](https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task) yourself and pass `--model path/to/file`, or use `--detector haar`. |
+| No shutter sound | Install `playsound3`. On Linux it also needs an audio player such as `gstreamer` or `ffmpeg`. |
 
 ## Project structure
 
 ```
 selfie_cam/
-  cli.py         command-line options
-  app.py         camera loop, on-screen overlay, capture
-  countdown.py   countdown and cooldown timer
-  detectors.py   MediaPipe and Haar cascade palm detectors
-  voice.py       background voice-command listener
-  sound.py       non-blocking shutter sound
-  storage.py     numbered photo saving
-  assets/        Haar cascade and shutter sound
-tests/           unit tests (no camera needed)
+├── cli.py         command-line options
+├── app.py         camera loop, on-screen overlay, capture
+├── countdown.py   countdown and cooldown timer
+├── detectors.py   MediaPipe and Haar cascade palm detectors
+├── voice.py       background voice-command listener
+├── sound.py       non-blocking shutter sound
+├── storage.py     numbered photo saving
+└── assets/        Haar cascade and shutter sound
+tests/             unit tests (no camera or microphone needed)
+handvoice.py       original entry point: palm + voice
+handonly.py        original entry point: palm only
 ```
 
 ## Development
@@ -82,8 +139,23 @@ tests/           unit tests (no camera needed)
 pip install -e ".[dev]"
 pytest
 ruff check .
+ruff format .
 ```
+
+The tests use a fake detector and synthetic frames, so they run anywhere, including CI.
+
+## Changelog
+
+**2.0.0**
+- Refactored the two scripts into the `selfie_cam` package, with tests and CI.
+- MediaPipe open-palm detection; the Haar cascade remains as an option and a fallback.
+- Fixed: photos containing the detection box, the preview freezing during the shutter sound, endless photos while a palm is held up, and a crash when the camera returns no frame.
+- Added Space to shoot, Q and window-close to quit, command-line options, and an on-screen countdown.
+
+**1.0.0**
+- College minor project: Haar cascade palm detection plus Google speech recognition (`handvoice.py`, `handonly.py`).
 
 ## Contributors
 
-Archit Singh and Abhishek Jajoo
+- Archit Singh
+- Abhishek Jajoo

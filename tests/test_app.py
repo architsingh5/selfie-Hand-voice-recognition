@@ -39,6 +39,24 @@ def test_palm_must_be_seen_in_consecutive_frames(tmp_path):
     assert app.countdown.active
 
 
+def test_holding_palm_up_takes_only_one_photo(tmp_path):
+    app, det = make_app(tmp_path)
+    det.palms = [Box(10, 10, 50, 50)]
+    t = 0.0
+    while t < 20:  # palm held up for 20 seconds
+        app.process(frame(), t)
+        t += 0.1
+    assert [p.name for p in tmp_path.iterdir()] == ["img1.png"]
+
+    det.palms = []  # lower the palm, then raise it again
+    app.process(frame(), t)
+    det.palms = [Box(10, 10, 50, 50)]
+    for _ in range(3):
+        t += 0.1
+        app.process(frame(), t)
+    assert app.countdown.active
+
+
 def test_photo_saved_without_overlays(tmp_path):
     import cv2
 

@@ -94,7 +94,9 @@ class SelfieApp:
 
         if manual:
             self._request_photo("Space pressed", now)
-        if self._palm_streak >= self.settings.palm_frames:
+        # Only the moment the palm is first confirmed counts, so holding a palm
+        # up takes one photo; lower and raise it again for another.
+        if self._palm_streak == self.settings.palm_frames:
             self._request_photo("Palm detected", now)
         if self.voice is not None and self.voice.triggered.is_set():
             self.voice.triggered.clear()
@@ -122,13 +124,24 @@ class SelfieApp:
 
     def run(self) -> int:
         cap = cv2.VideoCapture(self.settings.camera_index)
-        if not cap.isOpened():
-            log.error(
-                "Could not open camera %d. Try another index with --camera 1",
-                self.settings.camera_index,
-            )
-            return 1
+        try:
+            if not cap.isOpened():
+                log.error(
+                    "Could not open camera %d. Try another index with --camera 1",
+                    self.settings.camera_index,
+                )
+                return 1
+            self._loop(cap)
+        finally:
+            cap.release()
+            cv2.destroyAllWindows()
+            if self.voice is not None:
+                self.voice.stop()
+            self.detector.close()
+        print("Thank you!")
+        return 0
 
+    def _loop(self, cap: cv2.VideoCapture) -> None:
         print(
             f"\nCamera started ({self.detector.name} palm detector). "
             f"Photos are saved to {self.settings.output_dir.resolve()}"
@@ -141,26 +154,22 @@ class SelfieApp:
 
         cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
         manual = False
-        try:
-            while True:
-                ok, frame = cap.read()
-                if not ok or frame is None:
-                    log.error("Lost the camera feed")
-                    break
-                cv2.imshow(WINDOW, self.process(frame, time.monotonic(), manual))
+        window_seen = False
+        while True:
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                log.error("Lost the camera feed")
+                return
+            cv2.imshow(WINDOW, self.process(frame, time.monotonic(), manual))
 
-                key = cv2.waitKey(1) & 0xFF
-                if key in (KEY_ESC, ord("q"), ord("Q")):
-                    break
-                manual = key == KEY_SPACE
-                # Window closed with the title-bar X button.
-                if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
-                    break
-        finally:
-            cap.release()
-            cv2.destroyAllWindows()
-            if self.voice is not None:
-                self.voice.stop()
-            self.detector.close()
-        print("Thank you!")
-        return 0
+            key = cv2.waitKey(1) & 0xFF
+            if key in (KEY_ESC, ord("q"), ord("Q")):
+                return
+            manual = key == KEY_SPACE
+            # Window closed with the title-bar X button. Some OpenCV backends
+            # don't report visibility at all, so only trust it once it has
+            # reported the window as visible.
+            visible = cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) >= 1
+            if window_seen and not visible:
+                return
+            window_seen = window_seen or visible

@@ -1,5 +1,7 @@
 # Core: camera, palm detection, shutter sound
-opencv-python>=4.8
+# (contrib build, because MediaPipe depends on it; installing both opencv-python
+# and opencv-contrib-python makes them overwrite each other)
+opencv-contrib-python>=4.8
 numpy>=1.24
 mediapipe>=0.10.14
 playsound3>=2.0
