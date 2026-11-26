@@ -1,6 +1,7 @@
 # Selfie with Hand or Voice Recognition
 
 [![CI](https://github.com/architsingh5/selfie-Hand-voice-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/architsingh5/selfie-Hand-voice-recognition/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![OpenCV](https://img.shields.io/badge/OpenCV-4.8%2B-green)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-gesture%20recognizer-orange)
@@ -159,3 +160,9 @@ The tests use a fake detector and synthetic frames, so they run anywhere, includ
 
 - Archit Singh
 - Abhishek Jajoo
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+The Haar cascade in `selfie_cam/assets/` and the MediaPipe gesture model come from third parties and keep their own terms.
